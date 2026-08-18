@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Expense Tracker</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      background: #f4f6f8;
+      color: #222;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: auto;
+    }
+
+    header {
+      background: #111827;
+      color: white;
+      padding: 30px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+    }
+
+    header h1 {
+      margin-bottom: 8px;
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    .card h2 {
+      margin-top: 8px;
+    }
+
+    .form-box,
+    .expense-box {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+    }
+
+    .form {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-top: 15px;
+    }
+
+    input,
+    select,
+    button {
+      padding: 12px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      font-size: 15px;
+    }
+
+    button {
+      background: #111827;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+
+    button:hover {
+      opacity: 0.9;
+    }
+
+    .expense {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 15px 0;
+      border-bottom: 1px solid #eee;
+      gap: 15px;
+    }
+
+    .expense:last-child {
+      border-bottom: none;
+    }
+
+    .expense-info h3 {
+      margin-bottom: 5px;
+    }
+
+    .expense-info p {
+      color: #666;
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+
+    .amount {
+      font-weight: bold;
+    }
+
+    .delete {
+      background: #dc2626;
+      padding: 8px 12px;
+    }
+
+    .empty {
+      text-align: center;
+      color: #777;
+      padding: 30px;
+    }
+
+    @media (max-width: 700px) {
+      .summary {
+        grid-template-columns: 1fr;
+      }
+
+      .form {
+        grid-template-columns: 1fr;
+      }
+
+      .expense {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="container">
+
+    <header>
+      <h1>Expense Tracker</h1>
+      <p>Track your spending and manage your daily expenses.</p>
+    </header>
+
+    <section class="summary">
+
+      <div class="card">
+        <p>Total Expenses</p>
+        <h2 id="total">₦0.00</h2>
+      </div>
+
+      <div class="card">
+        <p>Number of Expenses</p>
+        <h2 id="count">0</h2>
+      </div>
+
+      <div class="card">
+        <p>Average Expense</p>
+        <h2 id="average">₦0.00</h2>
+      </div>
+
+    </section>
+
+    <section class="form-box">
+
+      <h2>Add Expense</h2>
+
+      <form class="form" id="expenseForm">
+
+        <input
+          type="text"
+          id="description"
+          placeholder="Expense description"
+          required
+        >
+
+        <input
+          type="number"
+          id="amount"
+          placeholder="Amount (₦)"
+          min="0"
+          step="0.01"
+          required
+        >
+
+        <select id="category">
+
+          <option value="Food">Food</option>
+          <option value="Transport">Transport</option>
+          <option value="Bills">Bills</option>
+          <option value="Shopping">Shopping</option>
+          <option value="Entertainment">Entertainment</option>
+          <option value="Other">Other</option>
+
+        </select>
+
+        <input
+          type="date"
+          id="date"
+          required
+        >
+
+        <button type="submit">
+          Add Expense
+        </button>
+
+      </form>
+
+    </section>
+
+    <section class="expense-box">
+
+      <h2>My Expenses</h2>
+
+      <div id="expenseList">
+
+        <div class="empty">
+          No expenses added yet.
+        </div>
+
+      </div>
+
+    </section>
+
+  </div>
+
+  <script>
+
+    let expenses =
+      JSON.parse(localStorage.getItem("expenses")) || [];
+
+    const form =
+      document.getElementById("expenseForm");
+
+    const expenseList =
+      document.getElementById("expenseList");
+
+    function updateSummary() {
+
+      const total =
+        expenses.reduce((sum, expense) =>
+          sum + expense.amount, 0);
+
+      const count = expenses.length;
+
+      const average =
+        count > 0 ? total / count : 0;
+
+      document.getElementById("total").textContent =
+        "₦" + total.toLocaleString(undefined, {
+          minimumFractionDigits: 2
+        });
+
+      document.getElementById("count").textContent =
+        count;
+
+      document.getElementById("average").textContent =
+        "₦" + average.toLocaleString(undefined, {
+          minimumFractionDigits: 2
+        });
+    }
+
+    function displayExpenses() {
+
+      if (expenses.length === 0) {
+
+        expenseList.innerHTML =
+          '<div class="empty">No expenses added yet.</div>';
+
+        updateSummary();
+
+        return;
+      }
+
+      expenseList.innerHTML = "";
+
+      expenses.forEach((expense, index) => {
+
+        const item =
+          document.createElement("div");
+
+        item.className = "expense";
+
+        item.innerHTML = `
+
+          <div class="expense-info">
+
+            <h3>${expense.description}</h3>
+
+            <p>Category: ${expense.category}</p>
+
+            <p>Date: ${expense.date}</p>
+
+          </div>
+
+          <div>
+
+            <p class="amount">
+              ₦${expense.amount.toLocaleString(undefined, {
+                minimumFractionDigits: 2
+              })}
+            </p>
+
+            <button
+              class="delete"
+              onclick="deleteExpense(${index})"
+            >
+              Delete
+            </button>
+
+          </div>
+
+        `;
+
+        expenseList.appendChild(item);
+
+      });
+
+      updateSummary();
+    }
+
+    form.addEventListener("submit", function(event) {
+
+      event.preventDefault();
+
+      const description =
+        document.getElementById("description").value;
+
+      const amount =
+        Number(document.getElementById("amount").value);
+
+      const category =
+        document.getElementById("category").value;
+
+      const date =
+        document.getElementById("date").value;
+
+      expenses.push({
+        description,
+        amount,
+        category,
+        date
+      });
+
+      localStorage.setItem(
+        "expenses",
+        JSON.stringify(expenses)
+      );
+
+      form.reset();
+
+      displayExpenses();
+
+    });
+
+    function deleteExpense(index) {
+
+      expenses.splice(index, 1);
+
+      localStorage.setItem(
+        "expenses",
+        JSON.stringify(expenses)
+      );
+
+      displayExpenses();
+
+    }
+
+    displayExpenses();
+
+  </script>
+
+</body>
+</html>
